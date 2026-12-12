@@ -644,10 +644,27 @@ def check_case(raw: Raw, case_id: str, row: dict[str, str], trace_events: Option
     for c in parsed["comparisons_json"]:
         F += _check_comparison(raw, c, req, case_scopes, camp_ads, parsed["unallocated"], cpool)
     cmps = parsed["comparisons_json"]
-    if not cmps and re.search(r"(recommend|design|specify|assess|propose|how would you|how should we) [^.?]{0,60}\b(test|comparison|experiment)", question, re.I):
+    cond_unmet_ok = False
+    mc2 = re.search(r"test for (ad_\d+) only if (?:the )?(?:current )?cohort has a settled count of zero", question, re.I)
+    if mc2 and not any(isinstance(c, dict) and c.get("status") == "proposed" for c in cmps):
+        zero2 = any(raw.scopes[sc]["eligible"] == 1 and raw.visible_deliveries(sc, mc2[1], as_of) and
+                    (lambda m_: m_["primary_status"] == "confirmed" and m_["count"] == 0)(raw.pair_metrics(sc, mc2[1], req)) for sc in sorted(case_scopes))
+        if zero2:
+            F.append(Finding("warn", "conditional_test_expected_but_missing", f"settled count of {mc2[1]} is confirmed zero but no test is proposed"))
+        cond_unmet_ok = not zero2
+    if not cmps and not cond_unmet_ok and re.search(r"(recommend|design|specify|assess|propose|how would you|how should we) [^.?]{0,60}\b(test|comparison|experiment)", question, re.I):
         F.append(Finding("warn", "test_requested_but_no_comparison", "the question appears to ask for a test or comparison; none returned"))
     if any(isinstance(c, dict) and c.get("status") == "proposed" for c in cmps) and not re.search(r"\b(a/b|test|experiment|trial|compar\w+)\b", question, re.I):
         F.append(Finding("warn", "proposal_not_requested", "a test is proposed but the question does not mention tests or comparisons"))
+    mcond = re.search(r"test for (ad_\d+) only if (?:the )?(?:current )?cohort has a settled count of zero", question, re.I)
+    if mcond and any(isinstance(c, dict) and c.get("status") == "proposed" for c in cmps):
+        zero = False
+        for sc in sorted(case_scopes):
+            if raw.scopes[sc]["eligible"] == 1 and raw.visible_deliveries(sc, mcond[1], as_of):
+                m_ = raw.pair_metrics(sc, mcond[1], req)
+                zero = zero or (m_["primary_status"] == "confirmed" and m_["count"] == 0)
+        if not zero:
+            F.append(Finding("fail", "conditional_test_condition_not_met", f"a test is proposed for {mcond[1]} but its settled count is not confirmed zero in any eligible scope (pending is not zero)"))
     F += _check_rationale(parsed, allocs, question, raw, case_scopes, as_of, _derived_numbers(raw, req, [p for p in entries if p[0] in camp_ads and p[1] in case_scopes | peer_scopes]) | _copy_numbers(raw, camp_ads) | (_subset_sums(question) if bundle or re.search(r"fixed booking options?", question, re.I) else set()))
     for p in engine_problems or []:
         F.append(Finding("fail", "engine_validator", p))

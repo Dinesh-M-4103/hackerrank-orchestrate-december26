@@ -159,7 +159,12 @@ def render_md(results, glob, args, csv_path: Path, seconds: float) -> str:
             per[k] += 1
     for (s, c), k in sorted(per.items(), key=lambda x: (x[0][0] != "fail", x[0][0] != "warn", -x[1])):
         L.append(f"| {s} | {c} | {k} |")
-    L += ["", "## Verdict per case", "| case_id | verdict | reason | relevant steps |", "|---|---|---|---|"]
+    L += ["", "## Limitations of this evaluation",
+          "- Semantic quality (does the text answer the question, is the creative idea sensible) is NOT verified mechanically; only a sampled manual read was done outside this tool.",
+          "- Booking and fixed-bundle rules, and cap supersession, are verified only partly: the independent layer checks caps from raw records; booking/bundle plans rely on the agent's engine logic (via `agent.verify`).",
+          "- Image and video content is not analysed (no pixels, frames, OCR or audio); only copy, measured segment data and container facts are checked.",
+          "- Verdict weights are our own and are not the official scorer's. Unpriced tests (no visible price) are listed as unverified, not as errors.", ""]
+    L += ["## Verdict per case", "| case_id | verdict | reason | relevant steps |", "|---|---|---|---|"]
     for r in results:
         rs = [f for f in r["findings"] if f["severity"] in ("fail", "warn") or (f["severity"] == "unverified" and f["code"] not in ("semantic_quality", "trace_not_supplied"))]
         reason = "all mechanical checks passed" if not rs else "; ".join(f"{f['code']}: {f['detail']}" for f in rs[:3]) + (f" (+{len(rs) - 3} more)" if len(rs) > 3 else "")

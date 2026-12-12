@@ -234,9 +234,41 @@ def _decision_rule(ev: CaseEvidence) -> str:
             .replace("stay at or belows", "stays at or below").replace("stay at or aboves", "stays at or above"))
 
 
+_RE_COND_TEST = re.compile(r"\b(?:recommend|propose|specify|design)\b[^.?!]{0,60}\btest for (ad_\d+) only if (?:the )?(?:current )?cohort has a settled count of zero", re.I)
+
+
+def conditional_test_gate(ev: CaseEvidence) -> Optional[dict]:
+    """A request such as "recommend a follow-up test for ad_X only if the current cohort has a settled count of zero" is a CONDITIONAL
+    test request. The condition holds only when every visible delivery of that ad has a CONFIRMED count of 0: a pending count is not
+    zero, and a positive count is not zero. Returns None when the question has no such condition."""
+    m = _RE_COND_TEST.search(ev.request.question)
+    if not m:
+        return None
+    from . import metrics as metrics_mod
+    ad = m.group(1)
+    zero_scopes, pending_scopes, nonzero_scopes = [], [], []
+    for v in ev.scope_views(ScopeKind.FUNDING):
+        if v.fundable and any(d.ad_id == ad for d in ev.deliveries(scope_id=v.scope.scope_id)):
+            i = metrics_mod.evaluate_group(ev, ad_id=ad, scope_id=v.scope.scope_id).primary.inputs
+            if i["n_pending"]:
+                pending_scopes.append(v.scope.scope_id)
+            elif i["n_confirmed"] == i["n_deliveries"] and i["n_missing"] == 0:
+                (zero_scopes if i["outcomes_confirmed"] == 0 else nonzero_scopes).append(v.scope.scope_id)
+    # "current cohort": true when the ad has a scope whose every delivery is CONFIRMED with a count of 0 (pending is not zero)
+    met = bool(zero_scopes)
+    state = ("settled count is zero in " + ", ".join(zero_scopes) if met else
+             "settled count is still pending" if pending_scopes else
+             "settled count is not zero" if nonzero_scopes else "no visible deliveries")
+    return {"ad_id": ad, "met": met, "state": state}
+
+
 def analyze_case(ev: CaseEvidence, decision: Optional[AllocationDecision] = None) -> CaseAnalysis:
     req = ev.request
     wants = detect_wants(req.question)
+    gate = conditional_test_gate(ev)
+    if gate is not None and not gate["met"]:
+        # the conditional sentence is not an active request: re-detect without it
+        wants = detect_wants(re.sub(r"[^.?!]*\btest for ad_\d+ only if[^.?!]*[.?!]?", " ", req.question, flags=re.I))
     focus = _focus_ads(ev, decision)
     warnings: list[str] = []
     unsupported: list[str] = []
@@ -317,6 +349,10 @@ def analyze_case(ev: CaseEvidence, decision: Optional[AllocationDecision] = None
                          "source_id": pid})
             refs.append({"source_id": pid, "detail": "Peer copy line the idea comes from (copy text only; peer image/video not inspected)"})
             break
+    if gate is not None:
+        diag["conditional_test"] = gate
+        if not gate["met"]:
+            warnings.append(f"CONDITIONAL_TEST_NOT_TRIGGERED:{gate['ad_id']}:{gate['state']}")
     diag["feasibility"] = None if feas is None else {k: (str(v) if v is not None else None) for k, v in feas.__dict__.items() if k != "source_ids"}
     diag["hints"] = hints
     return CaseAnalysis(req.case_id, {k: v for k, v in wants.items()}, tuple(focus), tuple(recs), tuple(comps),

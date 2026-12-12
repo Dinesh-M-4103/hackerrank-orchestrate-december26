@@ -1,6 +1,8 @@
 """Deterministic, fact-driven rationale text. Every number comes from the decision record; nothing is generated freely."""
 from __future__ import annotations
 
+import re
+
 from decimal import Decimal
 from typing import Optional
 
@@ -224,8 +226,19 @@ def compose(ev: CaseEvidence, d: AllocationDecision, a: Optional[CaseAnalysis]) 
             bad = [b for b in bms if not b["comparable"]]
             if bad:
                 S.append((5, f"Peer ad {bad[0]['peer_ad_id']} is an idea only, not a benchmark: it differs on {', '.join(bad[0]['mismatches'])}."))
+        cg = (a.diagnostics or {}).get("conditional_test") if hasattr(a, "diagnostics") else None
+        if cg and not cg["met"]:
+            S.append((3, f"No follow-up test is recommended for {cg['ad_id']}: the request asks for one only if the cohort's settled count is zero, and it is not ({cg['state']})."))
+        elif cg:
+            S.append((3, f"The settled count for {cg['ad_id']} is zero, which is the condition for a follow-up test."))
         for u in a.unsupported:
             S.append((7, f"Not provided: {u.split(':')[0].replace('_', ' ')} (needs visual analysis that was not performed)."))
+    if d.status == "allocated":
+        funded = {f"{al.ad_id}@{al.scope_id}" for al in d.allocations}
+        restricted = any(w.split(":", 1)[0] in funded and w.endswith("creative_restriction") or (w.split(":", 1)[0] in funded and "creative_restriction" in w) for w in d.warnings)
+        visual_q = bool(re.search(r"visible in the asset|actually visible|first seconds|on-screen|image detail|shows? the correct|storefront image|\bthe footage\b|\bcrop\b", req.question, re.I))
+        if restricted or visual_q:
+            S.append((4, "Not verified: what the image or video actually shows or whether a placement content restriction is met, because no pixels, frames, OCR or audio were analysed; this plan rests on copy, measured results and policy records."))
     out, total = [], 0
     for pr, s in sorted(S, key=lambda t: t[0]):
         if total + len(s) > MAX_CHARS and out:

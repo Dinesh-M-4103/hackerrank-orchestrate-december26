@@ -51,3 +51,8 @@
 * R-P6-2 (medium/medium): no semantic visual analysis; creative text for video/image-specific questions is generic. Mitigation: honest limitation, copy/segment-grounded claims only.
 * R-P6-3 (low/medium): REVIEW count (158) is dominated by unpriced tests and capped-budget flags, not defects; do not read as failures.
 * R-P6-4 (medium/low): transcript export is manual and not done.
+
+## Phase 7 risks
+* R-P7-1 (medium/low): other free-text conditional requests (like "only if ...") may exist that the gate does not recognise; only the settled-count-zero pattern (20 cases) is handled and tested.
+* R-P7-2 (low/medium): the scored traces in code.zip must come from the same run as output.csv; regenerate all three together if code changes (hash changes with any rationale/creative change).
+* R-P7-3 (medium/medium): transcript export is manual and depends on closing the session; the Claude Code project folder covers the parent `hackathon` directory.

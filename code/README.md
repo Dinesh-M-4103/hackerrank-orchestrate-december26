@@ -33,3 +33,10 @@ python -I -X utf8 code/evaluation/main.py --requests scored --input output.csv -
     --report code/evaluation/evaluation.md --usage-report code/evaluation/usage_report.md --runtime-seconds <N>
 ```
 Independent of the agent: it reads the raw SQLite files itself (`evaluation/raw.py`), recomputes metrics/caps/citations, validates traces, and emits one PASS / REVIEW / FAIL verdict per case with reasons and the relevant retrieval steps. REVIEW means valid but with warnings or unverifiable claims; semantic quality is never claimed verified. Exit codes: 0 no FAIL, 1 FAIL/file problem, 2 invalid input. Mutation tests: `code/tests/test_evaluator.py`.
+
+## Reproduce the final release
+```
+python -I -X utf8 code/main.py --requests scored --output output.csv --trace-dir <trace_dir> --usage-out <usage.json>
+python -I -X utf8 code/evaluation/main.py --requests scored --input output.csv --traces <trace_dir> --usage <usage.json> --report code/evaluation/evaluation.md --usage-report code/evaluation/usage_report.md --runtime-seconds <N> --json <diag.json>
+```
+Output is deterministic (three runs byte-identical); only trace metadata (`started_at_utc`) varies. No model costs: the runtime uses no model. Dependencies: see `code/requirements.txt` (standard library only).

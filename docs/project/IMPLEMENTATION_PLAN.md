@@ -46,3 +46,6 @@ Done (PHASE_05_VALIDATION.md). Phase 6 scope: evaluator in `code/evaluation/main
 
 ## Phase 6 status
 Done (PHASE_06_VALIDATION.md). Phase 7 scope: generate root `output.csv` via `python3 code/main.py` with traces and usage JSON; run the evaluator with those traces/usage into `code/evaluation/evaluation.md` and `usage_report.md`; rerun twice for byte-identical output; verify 500 rows; no hand edits. Phase 8: stage `code.zip` (code/ contents so reports land at `evaluation/...`), `chat_transcript.zip` (log.txt + agent-trace.zip), compliance audit.
+
+## Phase 7 status
+Done (PHASE_07_VALIDATION.md). Phase 8: stage `code.zip` (archive the CONTENTS of `code/` so reports are `evaluation/evaluation.md` and `evaluation/usage_report.md`; add runtime traces; exclude `__pycache__`, `build/`, dataset, output.csv, .git, secrets), a README one-command reproduction check from the extracted ZIP, `chat_transcript.zip` (`log.txt` + `agent-trace.zip`), submission checklist audit.
