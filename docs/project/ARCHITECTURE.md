@@ -114,3 +114,6 @@ Tools added: get_creative_profile, get_ab_analysis, get_test_terms, get_peer_ben
 
 ## Phase 5 status
 Done. `runner.run_case(store, case_id, prose=None, usage=None) -> CaseResult` (tools -> allocate -> independent validate -> analyze -> rationale -> serialize -> schema/citation/reconcile checks; failures are visible, never empty rows). `run_batch` loads the store once, writes JSONL traces. `serialize.build_row/write_csv(rows, path)` (atomic), `schema.check_row/check_file`, `verify.verify_csv(path, store)`, `rationale.compose`, `prose.refine` (optional, validated, falls back). CLI: `code/main.py` (see `code/README.md`).
+
+## Phase 6 status
+Evaluator (`code/evaluation/`): `raw.Raw` reads the 8 SQLite files independently of `agent/`; `checks.check_case(raw, case_id, row, trace_events, engine_problems)` returns `Finding(severity fail|warn|unverified, code, detail)`; `main.evaluate(...)` yields one verdict per expected case plus file-level findings; reports `evaluation.md`, `usage_report.md`, optional JSON. `agent/media_facts.probe(path)` gives geometry/container facts only. Peer-idea creative recs and readable fixed-option rationale were added in `analysis.py` / `rationale.py`.

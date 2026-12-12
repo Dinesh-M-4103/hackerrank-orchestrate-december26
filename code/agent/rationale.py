@@ -127,6 +127,26 @@ def _would_change(decision: AllocationDecision) -> str:
     return "; ".join(bits)
 
 
+def _fixed_sentence(ev: CaseEvidence, d: AllocationDecision) -> str:
+    """Readable description of the chosen fixed booking options; every figure is a planned (projected) one stated in the request."""
+    from . import fixed_options
+    opts = {o.label: o for o in fixed_options.parse_options(ev.request.question)}
+    chosen = [opts[l] for l in (d.result.notes[0][len("options=["):-1].replace("'", "").split(", ") if d.result.notes else []) if l in opts]
+    if not chosen:
+        return "Chosen from the signed fixed booking options. Counts are projected from those options, not observed."
+    comps = [c for o in chosen for c in o.components]
+    spend = sum(c.spend for c in comps)
+    out = sum(c.outcomes for c in comps)
+    txt = f"Book {' and '.join(o.label for o in chosen)} ({money(spend)}): planned {out} qualifying outcomes"
+    if all(c.installs for c in comps):
+        un, ins = sum(c.uninstalls for c in comps), sum(c.installs for c in comps)
+        txt += f" and a combined planned secondary rate of {un}/{ins} = {pct(Decimal(un) * 100 / Decimal(ins))}"
+        lim = ev.request.secondary_limit_pct
+        if lim is not None:
+            txt += f", which {'meets' if ((Decimal(un) * 100 / Decimal(ins) <= lim) if ev.request.secondary_operator == '<=' else (Decimal(un) * 100 / Decimal(ins) >= lim)) else 'misses'} {ev.request.secondary_operator} {pct(lim)}"
+    return txt + ". These are projected from the signed options, not observed."
+
+
 def compose(ev: CaseEvidence, d: AllocationDecision, a: Optional[CaseAnalysis]) -> str:
     req = ev.request
     S: list[tuple[int, str]] = []  # (priority, sentence); lower priority number = more important
@@ -147,8 +167,7 @@ def compose(ev: CaseEvidence, d: AllocationDecision, a: Optional[CaseAnalysis]) 
                 parts.append(where)
         S.append((0, "Fund " + "; ".join(parts) + "."))
         if fixed and d.result:
-            S.append((1, "Chosen from the fixed booking options: " + "; ".join(d.result.notes) +
-                      ". Counts are projected from the signed options, not observed."))
+            S.append((1, _fixed_sentence(ev, d)))
         if d.unallocated_budget_usd > 0:
             why = []
             if "caps_bind" in d.reason_codes:

@@ -26,3 +26,10 @@ None is used (0 calls, 0 tokens). `agent/prose.py` defines an optional provider 
 
 ## Limits
 Images/videos are not analysed at runtime (copy lines and measured segment windows only). Samples in `dataset/sample_output.csv` are used only in validation scripts, never at runtime.
+
+## Evaluator
+```
+python -I -X utf8 code/evaluation/main.py --requests scored --input output.csv --traces <trace_dir> --usage <usage.json> \
+    --report code/evaluation/evaluation.md --usage-report code/evaluation/usage_report.md --runtime-seconds <N>
+```
+Independent of the agent: it reads the raw SQLite files itself (`evaluation/raw.py`), recomputes metrics/caps/citations, validates traces, and emits one PASS / REVIEW / FAIL verdict per case with reasons and the relevant retrieval steps. REVIEW means valid but with warnings or unverifiable claims; semantic quality is never claimed verified. Exit codes: 0 no FAIL, 1 FAIL/file problem, 2 invalid input. Mutation tests: `code/tests/test_evaluator.py`.

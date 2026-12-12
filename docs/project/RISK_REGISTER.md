@@ -45,3 +45,9 @@
 * R-P5-3 (low/medium): optional prose provider could add unsupported claims; mitigated by number/id validation and deterministic fallback (not enabled by default).
 * R-P5-4 (medium/medium): 91 proposed tests carry no cost because no price is visible; omitted rather than invented.
 * R-P5-5 (low/low): trace format is our own (official format undefined).
+
+## Phase 6 risks
+* R-P6-1 (medium/medium): evaluator shares the problem interpretation (cap supersession, zero-outcome status, net-value incentive) with the agent; raw recomputation catches arithmetic/evidence defects but not shared misreadings. Mitigation: ambiguous items are warnings, documented.
+* R-P6-2 (medium/medium): no semantic visual analysis; creative text for video/image-specific questions is generic. Mitigation: honest limitation, copy/segment-grounded claims only.
+* R-P6-3 (low/medium): REVIEW count (158) is dominated by unpriced tests and capped-budget flags, not defects; do not read as failures.
+* R-P6-4 (medium/low): transcript export is manual and not done.

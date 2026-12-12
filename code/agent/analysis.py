@@ -301,6 +301,22 @@ def analyze_case(ev: CaseEvidence, decision: Optional[AllocationDecision] = None
         for b in bms[:2]:
             refs.append({"source_id": b.peer_ad_id, "detail": ("Comparable peer benchmark" if b.comparable else
                          "Peer ad shown as an idea only; not comparable on " + ", ".join(b.mismatches))})
+    if wants["peer"] and focus and re.search(r"\b(?:idea|borrow\w*|inspired|angle|take from|worth (?:testing|borrowing))\b", req.question, re.I):
+        pids = list(dict.fromkeys(b.peer_ad_id for b in benchmarks.peer_benchmarks(ev)))
+        for pid in pids:
+            pad = ev.ad(pid)
+            plines = creative.copy_lines(pad.ad_copy)
+            if not plines:
+                continue
+            pline = _concrete_line(list(plines), req.question) or plines[0]
+            comparable = any(b.comparable for b in benchmarks.peer_benchmarks(ev) if b.peer_ad_id == pid)
+            recs.append({"ad_variant_id": focus[0], "element": "peer-inspired copy idea", "reference": pline,
+                         "proposed_change": (f"Test a line for {focus[0]} that borrows the idea in peer ad {pid} (“{pline}”), adapted to what the client can actually offer, "
+                                             f"with audience, price, offer, CTA and media held fixed."),
+                         "reason": ("Peer ad shown as an idea only: its results are " + ("comparable on the checked criteria." if comparable else "not a fair benchmark, so the idea is a hypothesis to test, not a result.")),
+                         "source_id": pid})
+            refs.append({"source_id": pid, "detail": "Peer copy line the idea comes from (copy text only; peer image/video not inspected)"})
+            break
     diag["feasibility"] = None if feas is None else {k: (str(v) if v is not None else None) for k, v in feas.__dict__.items() if k != "source_ids"}
     diag["hints"] = hints
     return CaseAnalysis(req.case_id, {k: v for k, v in wants.items()}, tuple(focus), tuple(recs), tuple(comps),
