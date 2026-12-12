@@ -144,3 +144,42 @@ def solve(ev: CaseEvidence, options: list[Option], caps: dict[tuple[str, str], O
     allocs = tuple(sorted(((ad, sid, amt) for (ad, sid), amt in used.items())))
     return FixedPlan(tuple(options[i].label for i in sub), allocs, outs, rate, meets,
                      ("projected counts come from the question's fixed options; they are plans, not observations",))
+
+
+def check_plan(ev: CaseEvidence, options: list[Option], allocations: list[tuple[str, str, Decimal]]) -> list[str]:
+    """Independent check of a fixed-option plan: the allocations must equal the components of a set of NON-overlapping options
+    whose total fits the budget and whose combined projected secondary rate meets the request's limit."""
+    req = ev.request
+    got = {(a, sid): amt for a, sid, amt in allocations}
+    res = []
+    for o in options:
+        pairs = []
+        for c in o.components:
+            sid = _scope_for(ev, c)
+            pairs.append(None if sid is None else (c, sid))
+        res.append(pairs)
+    for r in range(len(options) + 1):
+        for sub in itertools.combinations(range(len(options)), r):
+            if any(res[i] is None for i in sub):
+                continue
+            comp = {}
+            overlap = False
+            for i in sub:
+                for c, sid in res[i]:
+                    if (c.ad_id, sid) in comp:
+                        overlap = True
+                    comp[(c.ad_id, sid)] = c
+            if overlap or {k: v.spend for k, v in comp.items()} != got:
+                continue
+            problems = []
+            if sum(got.values(), Decimal(0)) > req.budget_usd:
+                problems.append("fixed plan exceeds budget")
+            inst = sum(c.installs or 0 for c in comp.values())
+            if any(c.installs is None for c in comp.values()) or inst == 0:
+                problems.append("projected installs missing: secondary limit cannot be checked")
+            else:
+                rate = Fraction(100 * sum(c.uninstalls or 0 for c in comp.values()), inst)
+                if not compare_limit(req.secondary_operator, rate, Fraction(req.secondary_limit_pct)):
+                    problems.append(f"combined projected rate {float(rate):.2f}% fails the limit")
+            return problems
+    return ["allocations do not equal a set of non-overlapping fixed options"]

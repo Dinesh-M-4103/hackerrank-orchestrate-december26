@@ -40,3 +40,6 @@ Done: candidates, constraints, greedy+booking optimizer, validator, decision rec
 
 ## Phase 4 status
 Done. Phase 5 inputs: `allocate_case(ev)` + `analyze_case(ev, decision)`; submission-shaped lists in `CaseAnalysis.creative_recommendations/comparisons/evidence_refs`.
+
+## Phase 5 status
+Done (PHASE_05_VALIDATION.md). Phase 6 scope: evaluator in `code/evaluation/main.py` built on `verify.verify_csv`, per-case verdicts to `evaluation/evaluation.md`, `usage_report.md`; review rationale/creative quality across all three objectives; decide `no_cap_evidence` and frame extraction; unpriced-proposal audit.

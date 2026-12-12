@@ -52,13 +52,16 @@ _TEST_NOUN = (r"(?:a/b|experiment|follow-up(?: test)?|future test|controlled tes
 _RE_TEST = re.compile(r"\b" + _VERB + r"\b[^.?!]{0,90}?" + _TEST_NOUN + r"|" + _TEST_NOUN + r"[^.?!]{0,60}\b(?:isolate|justify|would change)\b|"
                       r"\bhow (?:you|we) would evaluate\b|\bprice the\b[^.?!]{0,40}\b(?:test|experiment)\b|"
                       r"\bA/B design\b|\brun an? [\w -]{0,40}\btest\b|\bresult deadline\b|\bsigned (?:test inventory|production note)\b|"
-                      r"\bsigned quote\b[^.?!]{0,60}\b(?:price|setup|settlement)\b|\bhave a result by\b", re.I)
+                      r"\bsigned quote\b[^.?!]{0,60}\b(?:price|setup|settlement)\b|\bhave a result by\b|"
+                      r"\b(?:recommend|design|specify|assess|propose)\b[^.?!]{0,40}\b(?:a |the )?(?:comparison|test slot)\b|"
+                      r"\bhow (?:would|should) (?:you|we) test\b", re.I)
 _RE_EDIT = re.compile(r"\b(?:propose|recommend|draft|sketch|specify|suggest|write|rewrite|edit|change|give|state)\b[^.?!]{0,70}?"
                       r"\b(?:opening (?:edit|shot|scene|line)|edit|headline|caption|copy line|creative (?:edit|change|idea|brief)|sentence|timestamp|still)\b", re.I)
-_RE_BRIEF = re.compile(r"\b(?:new creative|creative brief|brief (?:the client|they could use))\b", re.I)
+_RE_BRIEF = re.compile(r"\bneeds? a brief for\b[^.?!]{0,30}\bnew\b|\bbrief for (?:one|a) new\b|\bnew (?:still-image|image|video|creative) (?:ad|brief)\b|"
+                       r"\bcreative brief\b", re.I)
 _RE_COMPLETED = re.compile(r"\b(?:completed|finished|historical|existing)\b[^.?!]{0,30}\b(?:comparison|test|arms?|experiment|trial)\b(?!-mode)|"
                            r"\b(?:both|two) (?:completed )?arms\b|\bwhat actually changed\b|\bobserved difference\b[^.?!]{0,60}\b(?:test|arms?)\b|"
-                           r"\bab-test_\d+\b", re.I)
+                           r"\bab-test_\d+\b|\bcredits (?:a|the) (?:single )?(?:creative )?(?:edit|change)\b", re.I)
 _RE_PEER = re.compile(r"\bpeer\b|\bbenchmark\b|\bcompetitor\b", re.I)
 
 
@@ -188,6 +191,38 @@ def recommend(ev: CaseEvidence, ad_id: str, scope_id: Optional[str]) -> tuple[Op
     return None, None, warn
 
 
+def new_creative_brief(ev: CaseEvidence, decision: Optional[AllocationDecision], focus: list[str]) -> tuple[Optional[dict], list[dict]]:
+    """Prospective brief built only from observed text: base ad copy/CTA, the campaign brief's goal and the audience scope.
+    The scene is explicitly a proposal; peer pixels are not inspected, so only peer COPY may be borrowed."""
+    if not focus:
+        return None, []
+    base = ev.ad(focus[0])
+    lines = creative.copy_lines(base.ad_copy)
+    if not lines:
+        return None, []
+    sid = _scope_for_ad(ev, focus[0], decision)
+    sc = ev.scope_view(sid).scope if sid else None
+    audience = f"{sc.audience} in {sc.region or sc.country}" if sc else "the target audience"
+    brief = ev.brief()
+    peers = [a for a in ev.ads("peer") if a.ad_copy]
+    peer_line = creative.copy_lines(peers[0].ad_copy)[0] if peers else None
+    goal = brief.goal.rstrip(".") if brief.goal else brief.title
+    scene = (f"Proposed scene (not an observed one): one clear still that shows the product in the everyday setting of {audience}, "
+             f"so the viewer can see how it fits their work. Goal: {goal}.")
+    text = (f"{scene} Headline: “{lines[0]}” (existing line from {base.ad_id}). "
+            + (f"Second line: “{lines[1]}”. " if len(lines) > 1 else "")
+            + f"Call to action: “{base.cta}” as in {base.ad_id}. "
+            + (f"Borrow from peer {peers[0].ad_id}: its opening line “{peer_line}” as an idea only, because peer results are not a comparable benchmark."
+               if peer_line else "No peer copy was available to borrow from."))
+    rec = {"ad_variant_id": None, "element": "new still-image ad brief", "proposed_change": text,
+           "reference": lines[0], "reason": "Built from the best-supported ad's copy, the campaign goal and the audience scope; the scene is a hypothesis to test.",
+           "source_id": base.ad_id}
+    refs = [{"source_id": base.ad_id, "detail": "Existing copy and CTA reused for the new brief"}]
+    if peers:
+        refs.append({"source_id": peers[0].ad_id, "detail": "Peer copy line shown as an idea only (peer image not inspected)"})
+    return rec, refs
+
+
 def _decision_rule(ev: CaseEvidence) -> str:
     r = ev.request
     word = {"<=": "stay at or below", ">=": "stay at or above"}[r.secondary_operator]
@@ -223,8 +258,13 @@ def analyze_case(ev: CaseEvidence, decision: Optional[AllocationDecision] = None
         if not focus:
             warnings.append("NO_FOCUS_AD: no allocated or eligible campaign ad to attach a creative recommendation to")
     if wants["new_brief"]:
-        unsupported.append("new_creative_brief: scene description requires visual analysis (not performed)")
-        recs = [r for r in recs]
+        brief_rec, brief_refs = new_creative_brief(ev, decision, focus)
+        if brief_rec:
+            recs.append(brief_rec)
+            refs += brief_refs
+        else:
+            unsupported.append("new_creative_brief: no base ad copy available to build a brief from")
+        warnings.append("NEW_BRIEF_SCENE_IS_PROPOSED: no image or video pixels were inspected; the scene is a proposal, not an observation")
     if wants["completed"] or re.search(r"\bab-test_\d+\b", req.question):
         ids = re.findall(r"\bab-test_\d+\b", req.question) or None
         for a in ab_analysis.analyze_all(ev, ids):

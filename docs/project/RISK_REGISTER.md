@@ -38,3 +38,10 @@
 * R-P4-2 (medium/medium): A/B `varied`/isolation parsed by regex from free text; confounds wrongly judged isolated is possible. Mitigation: conservative confound patterns; full-variant wording default.
 * R-P4-3 (low/medium): proposed-test intent detector is regex; 37/37 sample agreement but untested on hidden phrasing.
 * R-P4-4 (medium/low): no_cap_evidence holds (sensitivity in PHASE_04_VALIDATION.md).
+
+## Phase 5 risks
+* R-P5-1 (medium/medium): rationale and creative text quality unmeasured (no official scorer); mitigated by fact-driven composer and citation checks.
+* R-P5-2 (medium/low): "run through its API" ambiguity; offline deterministic path chosen, not claimed compliant.
+* R-P5-3 (low/medium): optional prose provider could add unsupported claims; mitigated by number/id validation and deterministic fallback (not enabled by default).
+* R-P5-4 (medium/medium): 91 proposed tests carry no cost because no price is visible; omitted rather than invented.
+* R-P5-5 (low/low): trace format is our own (official format undefined).

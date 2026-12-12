@@ -111,3 +111,6 @@ Example: `t = CaseTools(Store.from_dataset(), "case_01"); t.get_metrics(ad_id="a
 `ab_analysis.{analyze_all,analyze_comparison}` -> `ComparisonAnalysis.submission()`; `experiment_planner.{choose,assess,visible_quotes,question_deadline}` -> `Feasibility.submission_fields()`;
 `benchmarks.peer_benchmarks(ev)`; `fixed_options.{parse_options,solve}` (used by decision.allocate_case); `analysis.analyze_case(ev, decision) -> CaseAnalysis`.
 Tools added: get_creative_profile, get_ab_analysis, get_test_terms, get_peer_benchmarks.
+
+## Phase 5 status
+Done. `runner.run_case(store, case_id, prose=None, usage=None) -> CaseResult` (tools -> allocate -> independent validate -> analyze -> rationale -> serialize -> schema/citation/reconcile checks; failures are visible, never empty rows). `run_batch` loads the store once, writes JSONL traces. `serialize.build_row/write_csv(rows, path)` (atomic), `schema.check_row/check_file`, `verify.verify_csv(path, store)`, `rationale.compose`, `prose.refine` (optional, validated, falls back). CLI: `code/main.py` (see `code/README.md`).

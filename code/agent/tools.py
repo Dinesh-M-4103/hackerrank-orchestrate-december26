@@ -82,9 +82,13 @@ class TraceRecorder:
 
     def record(self, case_id: str, tool: str, args: dict[str, Any], status: str, count: int,
                source_ids: list[str], error: Optional[str]) -> None:
-        self.events.append({"seq": len(self.events) + 1, "case_id": case_id, "tool": tool,
+        self.events.append({"seq": len(self.events) + 1, "type": "tool_call", "case_id": case_id, "tool": tool,
                             "args": _sanitize_args(args), "status": status, "result_count": count,
                             "source_ids": source_ids, "error": error})
+
+    def note(self, case_id: str, kind: str, payload: dict[str, Any]) -> None:
+        """Engine-side event (decision, validation, serialisation, usage). Not a tool call; `type` says which."""
+        self.events.append({"seq": len(self.events) + 1, "type": kind, "case_id": case_id, **payload})
 
     def write_jsonl(self, path: str | Path) -> None:
         p = Path(path)
@@ -292,7 +296,7 @@ class CaseTools:
             best, allv, warn = P.choose(self.ev, avail, q)
             data = {"chosen": None if best is None else {k: v for k, v in best.__dict__.items()},
                     "all": [{k: v for k, v in a.__dict__.items()} for a in allv], "warnings": warn}
-            return data, [sid for a in allv for sid in a.source_ids]
+            return data, [self.case_id if sid == "request.question" else sid for a in allv for sid in a.source_ids]
         return self._run("get_test_terms", {"available_usd": str(available_usd), "deadline": deadline}, fn)
 
     def get_peer_benchmarks(self) -> dict[str, Any]:
@@ -316,7 +320,10 @@ class CaseTools:
         def fn():
             if ad_id is None and scope_id is None:
                 raise ValueError("give ad_id and/or scope_id")
-            g = metrics.evaluate_group(self.ev, ad_id=ad_id, scope_id=scope_id)
+            from .question_constraints import parse_directives
+            req = self.ev.request
+            fb = {c.ad_id: (c.contribution_usd, "question_text") for c in parse_directives(req.question, req.as_of).contributions}
+            g = metrics.evaluate_group(self.ev, ad_id=ad_id, scope_id=scope_id, fallback_value_by_ad=fb or None)
             p, s = g.primary, g.secondary
             data = {"ad_id": ad_id, "scope_id": scope_id, "delivery_ids": g.delivery_ids, "spend_usd": g.spend_usd,
                     "primary": {**p.to_json(), "inputs": p.inputs, "warnings": p.warnings, "sample_size": p.sample_size},
