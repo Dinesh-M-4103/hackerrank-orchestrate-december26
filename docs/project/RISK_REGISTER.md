@@ -56,3 +56,9 @@
 * R-P7-1 (medium/low): other free-text conditional requests (like "only if ...") may exist that the gate does not recognise; only the settled-count-zero pattern (20 cases) is handled and tested.
 * R-P7-2 (low/medium): the scored traces in code.zip must come from the same run as output.csv; regenerate all three together if code changes (hash changes with any rationale/creative change).
 * R-P7-3 (medium/medium): transcript export is manual and depends on closing the session; the Claude Code project folder covers the parent `hackathon` directory.
+
+## Phase 8 additions
+- R-P8-1 Transcript incomplete or contains private data (medium): copies made after the session closes; e-mail-like strings left in copies; user reviews before `--reviewed`. Verified only by script checks, not by completeness proof.
+- R-P8-2 Dataset-path assumption in zip (low): evaluator CLI default and one test ignore `ORCHESTRATE_DATASET_DIR`; README documents `--dataset`.
+- R-P8-3 log.txt heading format (low/medium): early entries not strict `## [ISO-8601 timestamp]`; correction entry appended, history not rewritten.
+- R-P8-4 Unknown deadline/size limits/API wording (unresolved): user to check portal.

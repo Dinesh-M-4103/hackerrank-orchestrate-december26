@@ -1,3 +1,4 @@
 # Runtime and evaluator: Python 3.12 standard library only (sqlite3, csv, json, decimal, fractions, unittest).
-# Optional (not required to reproduce output.csv): Pillow, used only by agent/media_facts.py to read image dimensions.
+# No third-party package is required. Verified: output.csv is byte-identical with Pillow import blocked.
+# Optional (not needed to reproduce output.csv): Pillow, used only by agent/media_facts.py to read image dimensions.
 # No runtime model provider, SDK, API key or network access is required.

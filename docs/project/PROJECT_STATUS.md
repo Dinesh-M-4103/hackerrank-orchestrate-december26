@@ -20,3 +20,6 @@ Phase 8 packaging; transcript/agent-trace export (user must close the session fi
 
 ## Blockers / needed from user
 None blocking Phase 8 except the manual transcript export after closing the session.
+
+## Phase 8A (packaging) - done
+`code.zip` built (746,016 bytes, SHA-256 `43b003e0890c820cbcdbac050f2b1910af6cedd4991c4a91a3bb944a154c18fc`), clean-extraction reproduction byte-identical, evaluator 352/148/0 from extracted code. See `PHASE_08_VALIDATION.md`. Pending (user, after closing the session): `build\phase8\stage_transcript.py`, review, then `finalize_release.py --reviewed` (Phase 8B). User must check portal deadline/limits/fields and upload `output.csv`, `code.zip`, `chat_transcript.zip` manually.

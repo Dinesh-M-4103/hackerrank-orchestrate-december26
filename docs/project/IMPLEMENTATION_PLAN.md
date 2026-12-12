@@ -49,3 +49,6 @@ Done (PHASE_06_VALIDATION.md). Phase 7 scope: generate root `output.csv` via `py
 
 ## Phase 7 status
 Done (PHASE_07_VALIDATION.md). Phase 8: stage `code.zip` (archive the CONTENTS of `code/` so reports are `evaluation/evaluation.md` and `evaluation/usage_report.md`; add runtime traces; exclude `__pycache__`, `build/`, dataset, output.csv, .git, secrets), a README one-command reproduction check from the extracted ZIP, `chat_transcript.zip` (`log.txt` + `agent-trace.zip`), submission checklist audit.
+
+## Phase 8 status
+8A complete (code.zip, extraction test, handoff scripts, docs, log). 8B = user runs stage + finalize after closing the session; Phase 8 is not complete until that output is verified.
