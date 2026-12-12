@@ -66,5 +66,20 @@ class ConditionalTest(unittest.TestCase):
         self.assertLessEqual(len(r.row["rationale"]), 1100)
 
 
+class UsageReportFields(unittest.TestCase):
+    """problem_statement.md 'Token Usage and Cost Analysis': total/avg tokens, total/per-request cost must be reported."""
+
+    def test_required_fields_and_per_request_math(self):
+        from evaluation.main import render_usage
+        u = {"provider": "none", "model": "none", "model_calls": 0, "input_tokens": 400, "output_tokens": 100, "total_tokens": 500,
+             "estimated_cost_usd": 5.0, "requests_in_run": 100}
+        md = render_usage(u, None, [], 1.0)
+        self.assertIn("| total tokens | 500 |", md)
+        self.assertIn("| average tokens per request | 5 |", md)
+        self.assertIn("| estimated total cost (USD) | 5.0 |", md)
+        self.assertIn("| estimated cost per request (USD) | 0.05 |", md)
+        self.assertIn("| average tokens per request | unknown |", render_usage({"requests_in_run": 0, "total_tokens": 3}, None, [], None))
+
+
 if __name__ == "__main__":
     unittest.main()

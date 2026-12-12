@@ -39,3 +39,6 @@ Built by `build/phase8/make_code_zip.py` (allowlist; fixed timestamps; staging d
 
 ## Known limitations
 No semantic vision (geometry, copy and measured segments only); "run through its API" ambiguous; 148 REVIEW verdicts retained; evaluator weights are not official and no official score exists; deadline unknown; transcript completeness cannot be proven by script; log.txt headings before this phase are date-only (not strict `## [ISO-8601 timestamp]`) and Phase 4-7 entries are condensed summaries - see the correction entry in log.txt.
+
+## Phase 8 correction (approved by the user): usage_report fields
+`problem_statement.md` ("Token Usage and Cost Analysis") requires total tokens, average tokens per request, estimated total cost and estimated cost per request; the earlier report lacked three of them. Fixed in `code/evaluation/main.py` (`render_usage`, report writer only; no allocation/creative/decision logic, `output.csv` unchanged: SHA-256 `40f320397f6a0cfec484b44ceb3e8fc7574442c3e92465ce39cb86c6ff2c9a77`). New unit test `UsageReportFields` (250 tests). Regenerated `code/evaluation/usage_report.md` from the measured run (0 calls, 0 tokens, $0, 500 requests). `code.zip` rebuilt: **746,711 bytes, SHA-256 `07148bb00b9fa48fda3d412e267d069dfd84aa79548006b370554d4378b1c88e`** (supersedes the 746,016-byte file above). `evaluation.md` is unchanged.

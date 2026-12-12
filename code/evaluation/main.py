@@ -172,6 +172,14 @@ def render_md(results, glob, args, csv_path: Path, seconds: float) -> str:
     return "\n".join(L) + "\n"
 
 
+def _per_request(u: dict, key: str) -> str:
+    """Measured total divided by the number of requests in the run; 'unknown' if either is missing."""
+    n, t = u.get("requests_in_run"), u.get(key)
+    if isinstance(n, (int, float)) and n > 0 and isinstance(t, (int, float)):
+        return f"{t / n:.6f}".rstrip("0").rstrip(".") if t else "0"
+    return "unknown"
+
+
 def render_usage(usage: dict | None, trace_dir: Path | None, ids: list[str], runtime_s: float | None) -> str:
     u = usage or {}
     tool_calls = None
@@ -188,11 +196,14 @@ def render_usage(usage: dict | None, trace_dir: Path | None, ids: list[str], run
          "| item | value |", "|---|---|",
          f"| requests in run | {v('requests_in_run')} |", f"| provider | {v('provider')} |", f"| model | {v('model')} |",
          f"| runtime model calls | {v('model_calls')} |", f"| input tokens | {v('input_tokens')} |", f"| output tokens | {v('output_tokens')} |",
-         f"| estimated cost (USD) | {v('estimated_cost_usd')} |", f"| accepted model outputs | {v('accepted_outputs')} |",
+         f"| total tokens | {v('total_tokens')} |", f"| average tokens per request | {_per_request(u, 'total_tokens')} |",
+         f"| estimated total cost (USD) | {v('estimated_cost_usd')} |", f"| estimated cost per request (USD) | {_per_request(u, 'estimated_cost_usd')} |",
+         f"| accepted model outputs | {v('accepted_outputs')} |",
          f"| fallbacks to deterministic text | {v('fallbacks_to_deterministic')} |",
          f"| agent tool calls (from traces) | {tool_calls if tool_calls is not None else 'unknown (no trace dir)'} |",
          f"| measured batch runtime (s) | {runtime_s if runtime_s is not None else 'unknown'} |",
          f"| python | {platform.python_version()} on {platform.system()} {platform.release()} |", "",
+         "## Per-model breakdown", "No model was used (provider none, model none): there is no per-model breakdown; the overall totals are the rows above, all measured from the runtime usage tracker for the full 500-request run.", "",
          "## Method", "Figures come from the agent's own usage tracker (`--usage-out` JSON written by `code/main.py`) and from counting `tool_call` events in the per-case traces. "
          "The default agent is fully offline and deterministic: it makes no model or network calls, so calls, tokens and cost are genuinely zero. "
          "If a runtime provider is ever enabled, its calls, tokens, cost and fallbacks are recorded in the same tracker.", ""]
