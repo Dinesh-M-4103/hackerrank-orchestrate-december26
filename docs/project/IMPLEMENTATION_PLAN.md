@@ -37,3 +37,6 @@ Acceptance: SUBMISSION.md checklist fully ticked. No upload to HackerRank withou
 
 ## Phase 3 status
 Done: candidates, constraints, greedy+booking optimizer, validator, decision record. See PHASE_03_VALIDATION.md. Phase 4 should consume `AllocationDecision` and the ab/video tools.
+
+## Phase 4 status
+Done. Phase 5 inputs: `allocate_case(ev)` + `analyze_case(ev, decision)`; submission-shaped lists in `CaseAnalysis.creative_recommendations/comparisons/evidence_refs`.

@@ -35,7 +35,8 @@ class SyntheticToolTests(unittest.TestCase):
         names = {s["name"] for s in TOOL_SPECS}
         self.assertEqual(names, {"get_request", "get_brief", "get_scopes", "get_deliveries", "get_outcomes",
                                  "get_secondary", "get_limits", "get_ab_test", "get_video_segments", "get_ad",
-                                 "get_metrics"})
+                                 "get_metrics", "get_creative_profile", "get_ab_analysis", "get_test_terms",
+                                 "get_peer_benchmarks"})
         for name, kw in ALL_CALLS + [("get_ad", {"ad_id": "adA1"}), ("get_metrics", {"ad_id": "adA1", "scope_id": "S1"})]:
             res = self.tools.call(name, **kw)
             self.assertNotEqual(res["status"], "error", (name, res["error"]))

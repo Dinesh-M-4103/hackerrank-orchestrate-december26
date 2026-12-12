@@ -33,3 +33,8 @@ Phase 3: decision and allocation engine on top of `CaseEvidence`, `metrics`, `po
 New: code/agent/{question_constraints,candidates,allocation_constraints,allocator,validator,decision}.py, code/tests/test_allocation.py, code/scripts/phase3_validate.py,
 docs/project/PHASE_03_VALIDATION.md. Changed: metrics.evaluate_group (optional fallback_value_by_ad), intent.py (4 rules). 125 tests OK; 37/37 samples exact; 500 scored: 483 allocated, 17 hold, 0 invalid.
 Entry point: `allocate_case(ev) -> AllocationDecision`. Next: Phase 4 (creative, A/B, statistics). Open: cohort-window subsetting, bundle bookings, transcript export.
+
+## Phase 4 — Creative evidence, experiments, statistics: COMPLETE (2026-12-12)
+New modules: stats, creative, ab_analysis, experiment_planner, benchmarks, fixed_options, analysis; 4 new CaseTools tools; metrics.evaluate_group(delivery_ids=). 161 tests OK.
+Samples 37/37 allocation exact (unchanged); bundle cases 293/442 now solved. 500 scored: 0 errors, 0 invalid citations, deterministic. See PHASE_04_VALIDATION.md.
+Note: git now tracks earlier-phase files (modified: decision.py, metrics.py, tools.py, test_tools.py); no dataset file changed. Next: Phase 5 integration and output schema.

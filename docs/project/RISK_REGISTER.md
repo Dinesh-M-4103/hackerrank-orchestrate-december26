@@ -32,3 +32,9 @@
 * R-P3-2 (medium/medium): cohort/window-restricted questions pooled over all deliveries.
 * R-P3-3 (low/low): non-laminar shared caps only flagged; none occur in scored data.
 * R-P3-4 (low/medium): greedy ordering by yield is inferred from 37 fixtures, not an official statement.
+
+## Phase 4 risks
+* R-P4-1 (medium/high): creative recs are not visually grounded (no vision at runtime); fixture references citing visuals cannot be matched. Mitigation: only cite copy lines and measured segment windows; disclose not_analyzed.
+* R-P4-2 (medium/medium): A/B `varied`/isolation parsed by regex from free text; confounds wrongly judged isolated is possible. Mitigation: conservative confound patterns; full-variant wording default.
+* R-P4-3 (low/medium): proposed-test intent detector is regex; 37/37 sample agreement but untested on hidden phrasing.
+* R-P4-4 (medium/low): no_cap_evidence holds (sensitivity in PHASE_04_VALIDATION.md).

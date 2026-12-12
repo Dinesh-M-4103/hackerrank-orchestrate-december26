@@ -105,6 +105,10 @@ TOOL_SPECS: list[dict[str, Any]] = [
     {"name": "get_ab_test", "description": "Completed A/B comparisons visible to this case (arms, delivery assignment, what changed / held fixed).", "parameters": {"comparison_id": "str?"}},
     {"name": "get_video_segments", "description": "Video segment playbacks and CTA clicks (timestamps in ms from the start of the original video).", "parameters": {"delivery_id": "str?", "ad_id": "str?"}},
     {"name": "get_ad", "description": "Ad copy, CTA, media paths (empty = text-only) and source (campaign|peer).", "parameters": {"ad_id": "str"}},
+    {"name": "get_creative_profile", "description": "Offline creative facts for one ad: exact copy lines, CTA, script/language check, asset file facts (size, hash, dimensions, MP4 duration) and visible video-segment CTA rates. Visual content is NOT analysed.", "parameters": {"ad_id": "str", "scope_id": "str?"}},
+    {"name": "get_ab_analysis", "description": "Completed A/B comparisons analysed per arm (pooled deliveries, primary + secondary, isolation of the varied element, uncertainty).", "parameters": {"comparison_id": "str?"}},
+    {"name": "get_test_terms", "description": "Visible test price/timing terms (per-arm media, setup fee, capacity, delivery/review days) and feasibility against the budget left after rollout.", "parameters": {"available_usd": "number", "deadline": "YYYY-MM-DD?"}},
+    {"name": "get_peer_benchmarks", "description": "Peer ads with comparability checks (event, audience, language, placement, window). Analysis only; never fundable.", "parameters": {}},
     {"name": "get_metrics", "description": "Primary + secondary metrics for a (ad, scope) group with formula inputs and provenance.", "parameters": {"ad_id": "str?", "scope_id": "str?"}},
 ]
 
@@ -264,6 +268,39 @@ class CaseTools:
                 data.append(row)
             return data, [v.segment_report_id for v in segs]
         return self._run("get_video_segments", {"delivery_id": delivery_id, "ad_id": ad_id}, fn)
+
+    def get_creative_profile(self, ad_id: str, scope_id: Optional[str] = None) -> dict[str, Any]:
+        def fn():
+            from . import creative
+            lang = self.ev.scope_view(scope_id).scope.language if scope_id else None
+            p = creative.profile_ad(self.ev, ad_id, lang)
+            return p.to_json(), list(p.source_ids)
+        return self._run("get_creative_profile", {"ad_id": ad_id, "scope_id": scope_id}, fn)
+
+    def get_ab_analysis(self, comparison_id: Optional[str] = None) -> dict[str, Any]:
+        def fn():
+            from . import ab_analysis
+            res = ab_analysis.analyze_all(self.ev, [comparison_id] if comparison_id else None)
+            return [r.to_json() for r in res], [x for r in res for x in r.source_ids]
+        return self._run("get_ab_analysis", {"comparison_id": comparison_id}, fn)
+
+    def get_test_terms(self, available_usd: Any, deadline: Optional[str] = None) -> dict[str, Any]:
+        def fn():
+            from . import experiment_planner as P
+            avail = Decimal(str(available_usd))
+            q = self.ev.request.question if deadline is None else f"{self.ev.request.question} Results by {_d(deadline).strftime('%B %d')}."
+            best, allv, warn = P.choose(self.ev, avail, q)
+            data = {"chosen": None if best is None else {k: v for k, v in best.__dict__.items()},
+                    "all": [{k: v for k, v in a.__dict__.items()} for a in allv], "warnings": warn}
+            return data, [sid for a in allv for sid in a.source_ids]
+        return self._run("get_test_terms", {"available_usd": str(available_usd), "deadline": deadline}, fn)
+
+    def get_peer_benchmarks(self) -> dict[str, Any]:
+        def fn():
+            from . import benchmarks
+            bs = benchmarks.peer_benchmarks(self.ev)
+            return [b.to_json() for b in bs], [x for b in bs for x in b.source_ids]
+        return self._run("get_peer_benchmarks", {}, fn)
 
     def get_ad(self, ad_id: str) -> dict[str, Any]:
         def fn():

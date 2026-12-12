@@ -289,12 +289,16 @@ class GroupMetrics:
 
 def evaluate_group(ev: CaseEvidence, *, ad_id: Optional[str] = None, scope_id: Optional[str] = None,
                    date_from: Optional[date] = None, date_to: Optional[date] = None,
+                   delivery_ids: Optional[Sequence[str]] = None,
                    fallback_value_by_ad: Optional[dict[str, tuple[Decimal, str]]] = None) -> GroupMetrics:
     """Primary + secondary metrics for the case's request over a group of deliveries (by ad, scope, or both).
     `fallback_value_by_ad` ({ad_id: (value_usd, source_label)}) supplies a per-outcome value for net_value ONLY when
     neither the request nor a signed finance term for the (scope, ad) provides one (e.g. terms stated in the question)."""
     req: Request = ev.request
     dels = ev.deliveries(scope_id=scope_id, ad_id=ad_id, date_from=date_from, date_to=date_to)
+    if delivery_ids is not None:  # explicit delivery subset (case-bound: ids outside the visible set are ignored)
+        wanted = set(delivery_ids)
+        dels = [d for d in dels if d.delivery_id in wanted]
     ids = {d.delivery_id for d in dels}
     outs = [o for o in ev.outcomes(scope_id=scope_id, ad_id=ad_id, event=req.success_event) if o.delivery_id in ids]
     secs = [o for o in ev.secondary(scope_id=scope_id, ad_id=ad_id, metric=req.secondary_metric) if o.delivery_id in ids]

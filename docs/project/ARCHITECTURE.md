@@ -105,3 +105,9 @@ Example: `t = CaseTools(Store.from_dataset(), "case_01"); t.get_metrics(ad_id="a
 `question_constraints.parse_directives(question, as_of) -> Directives`; `candidates.build_candidates(ev, directives) -> CandidateSet`;
 `allocation_constraints.build_groups/is_laminar`; `allocator.allocate(cands, budget, directives, objective) -> AllocationResult`;
 `validator.validate_allocations(ev, [(ad, scope, Decimal)], unallocated, directives) -> list[Violation]`; `decision.allocate_case(ev) -> AllocationDecision` (`.to_json()`).
+
+## Phase 4 interfaces
+`stats.{Proportion,wilson,newcombe_diff_ci,describe}`; `creative.{profile_ad,observe_asset,segment_observations,language_compatibility}`;
+`ab_analysis.{analyze_all,analyze_comparison}` -> `ComparisonAnalysis.submission()`; `experiment_planner.{choose,assess,visible_quotes,question_deadline}` -> `Feasibility.submission_fields()`;
+`benchmarks.peer_benchmarks(ev)`; `fixed_options.{parse_options,solve}` (used by decision.allocate_case); `analysis.analyze_case(ev, decision) -> CaseAnalysis`.
+Tools added: get_creative_profile, get_ab_analysis, get_test_terms, get_peer_benchmarks.

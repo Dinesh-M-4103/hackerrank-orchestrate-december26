@@ -3,9 +3,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from decimal import Decimal
+from fractions import Fraction
 from typing import Optional
 
-from . import allocator, candidates as cand_mod, validator
+from . import allocator, candidates as cand_mod, fixed_options, validator
 from .allocation_constraints import AllocationInputError
 from .candidates import CandidateSet, ExclusionCode
 from .evidence import CaseEvidence
@@ -55,8 +56,25 @@ def allocate_case(ev: CaseEvidence, intent=None, directives: Optional[Directives
     directives = directives or parse_directives(req.question, req.as_of)
     reasons: list[str] = []
     cs = cand_mod.build_candidates(ev, directives)
+    fixed_note = None
     try:
-        res = allocator.allocate(list(cs.candidates), req.budget_usd, directives, req.objective)
+        res = None
+        opts = fixed_options.parse_options(req.question) if "bundle_or_overlapping_bookings" in directives.unsupported else []
+        if opts:
+            caps = {c.key: c.ad_cap_usd for c in cs.candidates}
+            scope_caps = {c.scope_id: c.scope_cap_usd for c in cs.candidates}
+            blocked = {c.key for c in cs.candidates if any(e.code not in (cand_mod.ExclusionCode.SECONDARY_FAILS, cand_mod.ExclusionCode.SECONDARY_PENDING,
+                                                                            cand_mod.ExclusionCode.SECONDARY_UNAVAILABLE) for e in c.exclusions)}
+            fp = fixed_options.solve(ev, opts, caps, scope_caps, blocked)
+            if fp is not None:
+                fixed_note = fp
+                allocs = tuple(allocator.Allocation(a, sc, amt, "fixed_option", (), Fraction(0)) for a, sc, amt in fp.allocations)
+                spent = sum((x.amount_usd for x in allocs), Decimal(0))
+                res = allocator.AllocationResult(allocs, spent, req.budget_usd - spent, Fraction(fp.projected_outcomes), True,
+                                                 "fixed_options_exhaustive",
+                                                 (f"options={list(fp.options)}", f"projected_outcomes={fp.projected_outcomes}"), ())
+        if res is None:
+            res = allocator.allocate(list(cs.candidates), req.budget_usd, directives, req.objective)
     except AllocationInputError as e:
         return AllocationDecision(req.case_id, req.objective, req.budget_usd, (), req.budget_usd, "error",
                                   ("invalid_budget",), (str(e),), cs, directives, None, (), (), ())
